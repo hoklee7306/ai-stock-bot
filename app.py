@@ -137,12 +137,19 @@ def ask_gemini_to_score(stock_name, stock_code, price, news_summary):
     - 최근 이슈: {news_summary}
     반드시 JSON 형식으로만 답해 줘: {{"score": 85, "reason": "한 줄 요약"}}
     """
-    response = client.models.generate_content(
-        model="gemini-4-hydrogen",
-        contents=prompt,
-        config={"response_mime_type": "application/json"}
-    )
-    return json.loads(response.text)
+    for attempt in range(2):  # 서버 혼잡 시 최대 2번 시도
+        try:
+            response = client.models.generate_content(
+                model="gemini-4-hydrogen",
+                contents=prompt,
+                config={"response_mime_type": "application/json"}
+            )
+            return json.loads(response.text)
+        except Exception as e:
+            if attempt == 0:
+                time.sleep(2)  # 2초 쉬고 재시도
+            else:
+                return {"score": 0, "reason": f"AI 서버 일시 혼잡으로 분석 건너뜀 ({type(e).__name__})"}
 
 # ==========================================
 # 4. 모바일 웹 대시보드 UI
